@@ -1,0 +1,15 @@
+# Backend Framework
+fastapi
+uvicorn[standard]
+
+# Configuration
+pydantic
+pydantic-settings
+python-dotenv
+
+# HTTP Client
+httpx
+
+# Testing
+pytest
+pytest-asyncio

@@ -1,0 +1,160 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Supabase Google OAuth Test</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <h2>Supabase Google OAuth Test</h2>
+
+    <label>Supabase Project URL</label><br>
+    <input id="supabaseUrl" type="url" size="65"><br><br>
+
+    <label>Supabase Publishable Key</label><br>
+    <input id="publishableKey" type="password" size="65"><br><br>
+
+    <button id="loginButton">Sign in with Google</button>
+
+    <h3>Status</h3>
+    <p id="status">Initializing...</p>
+
+    <h3>Access Token</h3>
+    <textarea id="token" rows="8" cols="85" readonly></textarea>
+
+    <script>
+        const statusElement = document.getElementById("status");
+        const tokenElement = document.getElementById("token");
+
+        const urlInput = document.getElementById("supabaseUrl");
+        const keyInput = document.getElementById("publishableKey");
+
+        let supabaseClient;
+
+        function initializeSupabase() {
+            const url = sessionStorage.getItem("supabase_url");
+            const key = sessionStorage.getItem("supabase_key");
+
+            if (!url || !key) {
+                statusElement.textContent =
+                    "Enter credentials and click Sign in with Google.";
+                return false;
+            }
+
+            urlInput.value = url;
+            keyInput.value = key;
+
+            supabaseClient = window.supabase.createClient(url, key, {
+                auth: {
+                    flowType: "pkce",
+                    detectSessionInUrl: false,
+                    persistSession: true,
+                    autoRefreshToken: true
+                }
+            });
+
+            return true;
+        }
+
+        document.getElementById("loginButton").addEventListener("click", async () => {
+            const url = urlInput.value.trim();
+            const key = keyInput.value.trim();
+
+            if (!url || !key) {
+                statusElement.textContent =
+                    "Supabase URL and publishable key are required.";
+                return;
+            }
+
+            sessionStorage.setItem("supabase_url", url);
+            sessionStorage.setItem("supabase_key", key);
+
+            supabaseClient = window.supabase.createClient(url, key, {
+                auth: {
+                    flowType: "pkce",
+                    detectSessionInUrl: false,
+                    persistSession: true,
+                    autoRefreshToken: true
+                }
+            });
+
+            statusElement.textContent = "Redirecting to Google...";
+
+            const { error } = await supabaseClient.auth.signInWithOAuth({
+                provider: "google",
+                options: {
+                    redirectTo: window.location.origin + window.location.pathname
+                }
+            });
+
+            if (error) {
+                statusElement.textContent = "OAuth error: " + error.message;
+            }
+        });
+
+        async function handleCallback() {
+            if (!initializeSupabase()) return;
+
+            const params = new URLSearchParams(window.location.search);
+
+            const oauthError = params.get("error_description") ||
+                               params.get("error");
+
+            if (oauthError) {
+                statusElement.textContent = "OAuth error: " + oauthError;
+                return;
+            }
+
+            const code = params.get("code");
+
+            if (code) {
+                statusElement.textContent =
+                    "Authorization code received. Exchanging for session...";
+
+                const { data, error } =
+                    await supabaseClient.auth.exchangeCodeForSession(code);
+
+                if (error) {
+                    statusElement.textContent =
+                        "Code exchange failed: " + error.message;
+                    return;
+                }
+
+                if (data.session) {
+                    statusElement.textContent =
+                        "Google OAuth successful. Session received.";
+
+                    tokenElement.value = data.session.access_token;
+
+                    window.history.replaceState(
+                        {},
+                        document.title,
+                        window.location.pathname
+                    );
+                    return;
+                }
+            }
+
+            const { data, error } = await supabaseClient.auth.getSession();
+
+            if (error) {
+                statusElement.textContent = "Session error: " + error.message;
+                return;
+            }
+
+            if (data.session) {
+                statusElement.textContent =
+                    "Google OAuth successful. Session received.";
+
+                tokenElement.value = data.session.access_token;
+            } else {
+                statusElement.textContent =
+                    "No active session. Please sign in with Google.";
+            }
+        }
+
+        window.addEventListener("load", handleCallback);
+    </script>
+</body>
+</html>

@@ -19,7 +19,10 @@ class Settings(BaseSettings):
 
     # Supabase Authentication
     SUPABASE_URL: str = ""
-    SUPABASE_PUBLISHABLE_KEY: str = ""
+    SUPABASE_PUBLISHABLE_KEY: str = ""    
+    
+    # API CORS settings
+    ALLOWED_ORIGIN: str
 
     # Legacy API key (temporary)
     API_ACCESS_KEY: str = ""

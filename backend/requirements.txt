@@ -13,3 +13,6 @@ httpx
 # Testing
 pytest
 pytest-asyncio
+
+sqlalchemy
+asyncpg

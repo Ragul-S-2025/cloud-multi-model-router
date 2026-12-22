@@ -7,13 +7,16 @@ pydantic
 pydantic-settings
 python-dotenv
 
+# Database
+sqlalchemy[asyncio]
+asyncpg
+
+# Orchestration
+langchain-core
+
 # HTTP Client
 httpx
 
 # Testing
 pytest
 pytest-asyncio
-
-
-sqlalchemy[asyncio]
-asyncpg

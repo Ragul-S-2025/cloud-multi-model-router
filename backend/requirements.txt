@@ -14,5 +14,6 @@ httpx
 pytest
 pytest-asyncio
 
-sqlalchemy
+
+sqlalchemy[asyncio]
 asyncpg
